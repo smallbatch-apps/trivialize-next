@@ -15,11 +15,11 @@ export default function QuestionsPanel() {
     queryFn: questionsQuery,
   });
   const { data: tags } = useQuery({ queryKey: ["tags"], queryFn: tagsQuery });
-
+  
   if (!questions || !tags) return <></>;
 
-  const question = questions.find(({ id }) => id === activeQuestion) ?? null;
-
+  // const question = questions.find(({ id }) => id === activeQuestion) ?? null;
+  
   return (
     <>
       <div className="flex-1 w-3/5 overflow-auto">

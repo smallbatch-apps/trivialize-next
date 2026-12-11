@@ -33,30 +33,42 @@ const snakeToCamel = (obj: any): any => {
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { proxy: string[] } }
+  { params }: { params: Promise<{ proxy: string[] }> }
 ) {
-  return handleRequest(req, { proxy: params.proxy });
+  const resolvedParams = await params;
+  return handleRequest(req, { proxy: resolvedParams.proxy });
 }
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { proxy: string[] } }
+  { params }: { params: Promise<{ proxy: string[] }> }
 ) {
-  return handleRequest(req, { proxy: params.proxy });
+  const resolvedParams = await params;
+  return handleRequest(req, { proxy: resolvedParams.proxy });
 }
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { proxy: string[] } }
+  { params }: { params: Promise<{ proxy: string[] }> }
 ) {
-  return handleRequest(req, { proxy: params.proxy });
+  const resolvedParams = await params;
+  return handleRequest(req, { proxy: resolvedParams.proxy });
 }
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { proxy: string[] } }
+  { params }: { params: Promise<{ proxy: string[] }> }
 ) {
-  return handleRequest(req, { proxy: params.proxy });
+  const resolvedParams = await params;
+  return handleRequest(req, { proxy: resolvedParams.proxy });
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ proxy: string[] }> }
+) {
+  const resolvedParams = await params;
+  return handleRequest(req, { proxy: resolvedParams.proxy });
 }
 
 export async function handleRequest(req: NextRequest, query: any) {
@@ -64,14 +76,23 @@ export async function handleRequest(req: NextRequest, query: any) {
   const method = req.method.toUpperCase();
   const headers = Object.fromEntries(req.headers.entries());
 
+  // Capture debug info (only logged on error)
+  const debugInfo = {
+    method,
+    proxy: query.proxy,
+    backendUrl: process.env.GO_BACKEND_URL,
+    hasToken: false,
+  };
+
   const token = req.cookies.get("token");
   if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token.value}`;
+    debugInfo.hasToken = true;
   }
 
   const params = searchParams.size > 0 ? "?" + searchParams.toString() : "";
-  const url =
-    process.env.NEXT_PUBLIC_REMOTE_API_HOST + query.proxy.join("/") + params;
+  const path = query.proxy.join("/");
+  const url = `${process.env.GO_BACKEND_URL}/api/${path}${params}`;
 
   const fetchOptions: RequestInit = {
     method,
@@ -88,17 +109,32 @@ export async function handleRequest(req: NextRequest, query: any) {
     const fetchResponse = await fetch(url, fetchOptions);
     const responseBody = await fetchResponse.json();
 
+    // Log errors from backend (4xx, 5xx)
+    if (fetchResponse.status >= 400) {
+      console.error("=== Backend Error Response ===");
+      console.error("Status:", fetchResponse.status);
+      console.error("Debug Info:", debugInfo);
+      console.error("URL:", url);
+      console.error("Response:", responseBody);
+      console.error("=============================");
+    }
+
     const body = JSON.stringify(responseBody);
     const responseHeaders = new Headers(fetchResponse.headers);
+    // Remove Content-Length header - let Response calculate it correctly
+    responseHeaders.delete("content-length");
     return new Response(body, {
       status: fetchResponse.status,
       headers: responseHeaders,
     });
-  } catch (error) {
-    console.log(error.message);
-    console.log(error);
+  } catch (error: unknown) {
+    console.error("=== Proxy Error ===");
+    console.error("Debug Info:", debugInfo);
+    console.error("URL that failed:", url);
+    console.error("Error:", error);
+    console.error("==================");
     return new Response(
-      JSON.stringify({ message: "An unknown error occurred" }),
+      JSON.stringify({ message: "An unknown error occurred", error: String(error) }),
       { status: 500 }
     );
   }

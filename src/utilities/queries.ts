@@ -4,7 +4,7 @@ const headers = {
   "Content-Type": "application/json",
 };
 
-const host = process.env.NEXT_PUBLIC_LOCAL_API_HOST;
+const host = '/api/rest/';
 
 export async function clientGet(
   url: string,

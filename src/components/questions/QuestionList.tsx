@@ -58,7 +58,6 @@ export default function QuestionList({
   };
 
   const typesFilter = (question: Question) => {
-    return true;
     if (filters.types.length === 0) return true;
     const types = filters.types.map((type: QuestionType) => type.value);
     return types.includes(question.type);
@@ -68,7 +67,8 @@ export default function QuestionList({
     .filter(stringFilter)
     .filter(typesFilter)
     .filter(tagsFilter);
-
+    
+    console.log("filteredQuestions", filteredQuestions);
   return (
     <>
       <h1 className="font-oswald text-blue-400 text-4xl m-5 my-6">
